@@ -1,0 +1,38 @@
+# config/logging_config.yaml
+version: 1
+disable_existing_loggers: False
+
+formatters:
+  simple:
+    format: '%(asctime)s - %(name)s - %(levelname)s - %(message)s'
+  detailed:
+    format: '%(asctime)s - %(name)s - %(levelname)s - [%(pathname)s:%(lineno)d] - %(message)s'
+
+handlers:
+  console:
+    class: logging.StreamHandler
+    level: DEBUG # Log DEBUG and higher messages to console
+    formatter: simple
+    stream: ext://sys.stdout
+  file:
+    class: logging.handlers.RotatingFileHandler
+    level: INFO # Log INFO and higher messages to file
+    formatter: detailed
+    filename: adcep_app.log # TODO: Make path configurable or use BASE_DIR
+    maxBytes: 10485760 # 10MB
+    backupCount: 5
+    encoding: utf8
+
+loggers:
+  # Specific loggers can be configured here if needed
+  # Example:
+  # 'src.adcep.data_acquisition':
+  #   level: DEBUG
+  #   handlers: [console, file]
+  #   propagate: no
+  'werkzeug': # Control logging from underlying Flask/Werkzeug server
+      level: WARNING # Reduce verbosity from web server requests unless debugging
+
+root:
+  level: INFO # Default level for all loggers unless overridden
+  handlers: [console, file] # Apply console and file handlers to the root logger

@@ -1,0 +1,37 @@
+# Core & Utilities
+pandas>=1.3.0
+numpy>=1.20.0
+sqlalchemy>=1.4.0     # For DB interaction (even if specific code isn't fully implemented yet)
+psycopg2-binary     # PostgreSQL driver (binary version for easier install)
+requests            # For potential future API calls or fetching assets
+python-dotenv       # For loading environment variables from .env files
+pyyaml>=5.4         # For loading logging config
+
+# Cheminformatics
+# IMPORTANT: Install rdkit via Conda if possible:
+# conda install -c conda-forge rdkit>=2022.09.1
+# Add 'rdkit' here if you MUST use pip, but compatibility can be an issue.
+# rdkit
+chembl_webresource_client>=0.10.8
+# pubchempy           # Uncomment if implementing PubChem fetcher
+
+# Machine Learning
+scikit-learn>=1.0.0
+joblib>=1.1.0
+# xgboost           # Uncomment if using XGBoost models
+# lightgbm          # Uncomment if using LightGBM models
+# Optuna            # Uncomment if adding hyperparameter optimization
+# mlflow            # Uncomment if using MLflow for tracking/registry
+
+# Web Application & Visualization
+dash>=2.6.0
+dash-bootstrap-components>=1.2.0
+plotly>=5.9.0
+gunicorn            # WSGI server for production deployment (Linux/macOS)
+# waitress          # Alternative WSGI server (Windows compatible)
+
+# Development/Optional
+# jupyterlab        # For notebooks
+# pytest            # For testing
+# flake8            # For linting
+# black             # For formatting

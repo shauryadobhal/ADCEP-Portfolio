@@ -1,0 +1,74 @@
+# Use a Conda base image for easier RDKit installation
+FROM continuumio/miniconda3:py310_23.1.0-1
+
+# Set environment variables
+ENV PYTHONDONTWRITEBYTECODE 1
+ENV PYTHONUNBUFFERED 1
+# Set Conda environment name
+ENV CONDA_ENV_NAME=adcep_env
+
+# Set working directory
+WORKDIR /app
+
+# Create conda environment with Python and RDKit first
+# Pin RDKit version for stability if needed (e.g., =2022.09.5)
+# Using mamba for faster solving is recommended if base image allows
+# RUN conda update -n base conda && conda install -n base mamba -c conda-forge -y
+# RUN mamba create -y -n ${CONDA_ENV_NAME} python=3.10 -c conda-forge rdkit>=2022.09
+RUN conda create -y -n ${CONDA_ENV_NAME} python=3.10 -c conda-forge rdkit>=2022.09
+
+# Activate the conda environment for subsequent RUN instructions
+SHELL ["conda", "run", "-n", "${CONDA_ENV_NAME}", "/bin/bash", "-c"]
+
+# Install OS dependencies for psycopg2-binary if needed on the base image
+# Typically miniconda images have necessary build tools, but if needed:
+# RUN apt-get update && apt-get install -y --no-install-recommends gcc python3-dev musl-dev && rm -rf /var/lib/apt/lists/*
+
+# Copy requirements file first to leverage Docker layer caching
+COPY requirements.txt .
+
+# Install dependencies using pip within the conda environment
+# Exclude rdkit as it's installed via conda
+# Use --no-cache-dir to reduce image size
+RUN echo "Installing dependencies from requirements.txt..." && \
+    grep -v "rdkit" requirements.txt > requirements_no_rdkit.txt && \
+    pip install --no-cache-dir -r requirements_no_rdkit.txt && \
+    rm requirements_no_rdkit.txt && \
+    echo "Dependencies installed."
+
+# Copy the entire project code into the container
+COPY . .
+
+# Make port 8050 available to the world outside this container
+EXPOSE 8050
+
+# Set environment variables needed by the application at runtime
+# These can be overridden at 'docker run' or via docker-compose/Kubernetes
+ENV DB_HOST="your_db_service_name_or_ip"
+ENV DB_PORT="5432"
+ENV DB_NAME="adcep_db"
+ENV DB_USER="your_db_user"
+ENV DB_PASSWORD="your_db_password" # Consider using Docker secrets for passwords
+ENV DEBUG_MODE="False" # Set to False for production
+
+# Add /app to python path to ensure imports work correctly
+ENV PYTHONPATH=/app
+
+# Healthcheck (Optional but recommended)
+# Check if the app is responding on port 8050
+# Requires 'curl' to be installed in the image (conda install curl -y)
+# HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+#   CMD conda run -n ${CONDA_ENV_NAME} curl --fail http://localhost:8050 || exit 1
+
+# Command to run the application using Gunicorn (production WSGI server)
+# Use 'conda run' to execute within the correct environment
+CMD ["conda", "run", "-n", "${CONDA_ENV_NAME}", "gunicorn", \
+     "--bind", "0.0.0.0:8050", \
+     "--workers", "3", \
+     # "--threads", "2", # Optional: Use threads if I/O bound
+     "--timeout", "120", \
+     "--log-level", "info", \
+     "app.app:server"]
+
+# For development, you might use:
+# CMD ["conda", "run", "-n", ${CONDA_ENV_NAME}, "python", "app/app.py"]
